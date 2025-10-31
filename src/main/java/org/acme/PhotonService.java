@@ -1,9 +1,12 @@
 package org.acme;
 
 import java.io.InputStream;
+import java.nio.file.Path;
 
+import com.dylibso.chicory.compiler.MachineFactoryCompiler;
 import com.dylibso.chicory.runtime.ByteArrayMemory;
 import com.dylibso.chicory.runtime.Instance;
+import com.dylibso.chicory.wasm.Parser;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -19,8 +22,9 @@ public class PhotonService {
 
 
     public void setImage(byte[] image) {
-        instance = Instance.builder(Photon.load())
-                .withMachineFactory(Photon::create)
+        var module = Parser.parse(Path.of("wasm/photon_example.wasm"));
+        instance = Instance.builder(module)
+                .withMachineFactory(MachineFactoryCompiler::compile)
                 .withMemoryFactory(ByteArrayMemory::new)
                 .build();
         photonApi = new PhotonApi_ModuleExports(instance);
