@@ -1,16 +1,12 @@
 package org.acme;
 
-import java.io.File;
-import java.io.InputStream;
-import java.nio.file.Path;
-
-import com.dylibso.chicory.compiler.MachineFactoryCompiler;
-import com.dylibso.chicory.runtime.ByteArrayMemory;
 import com.dylibso.chicory.runtime.Instance;
-import com.dylibso.chicory.wasm.Parser;
+import io.quarkiverse.chicory.runtime.wasm.Wasm;
 import io.quarkus.logging.Log;
-import io.quarkus.runtime.LaunchMode;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -22,27 +18,17 @@ public class PhotonService {
     private Instance instance;
     private PhotonApi_ModuleExports photonApi;
 
+    @Inject
+    @Named("photon")
+    Wasm photonWasm;
 
-    public PhotonService() {
-        var module = Parser.parse(new File("./src/main/resources/photon_example.wasm"));
-
-        Instance.Builder builder = Instance.builder(module);
-
-        // In dev mode, use runtime compilation so that live reload works
-        if (LaunchMode.current() == LaunchMode.NORMAL) {
-            builder = builder.withMachineFactory(Photon::create);
-        } else {
-            builder = builder.withMachineFactory(MachineFactoryCompiler::compile)
-                    .withMemoryFactory(ByteArrayMemory::new);
-        }
-
-        instance = builder.build();
+    @PostConstruct
+    public void init() {
+        instance = photonWasm.chicoryInstance();
         photonApi = new PhotonApi_ModuleExports(instance);
     }
 
     public void setImage(byte[] image) {
-
-
         imagePtr = photonApi.alloc(image.length);
         instance.memory().write(imagePtr, image);
         imageSize = image.length;
